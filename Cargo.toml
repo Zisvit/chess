@@ -1,0 +1,20 @@
+[package]
+name = "chess"
+version = "0.1.0"
+edition = "2021"
+description = "Шахматы в терминале: свой движок + ИИ по IF/ELSE-схеме"
+license = "MIT"
+
+[lib]
+name = "chess"
+path = "src/lib.rs"
+
+[[bin]]
+name = "chess"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
