@@ -81,13 +81,14 @@ fn disambiguate(pos: &Position, mv: &Move) -> String {
     sq_name(mv.from)
 }
 
-/// Нормализация пользовательского ввода: без пробелов, нижний регистр, «0-0» → «o-o».
+/// Нормализация пользовательского ввода: без пробелов, нижний регистр, «0-0» → «o-o»,
+/// отбрасываются суффиксы шаха и мата («Bxf7+» → «bxf7»).
 fn normalize(input: &str) -> String {
     input
         .trim()
         .to_lowercase()
         .chars()
-        .filter(|c| !c.is_whitespace())
+        .filter(|c| !c.is_whitespace() && *c != '+' && *c != '#')
         .map(|c| if c == '0' { 'o' } else { c })
         .collect()
 }
@@ -101,6 +102,13 @@ fn aliases(pos: &Position, mv: &Move) -> Vec<String> {
         san.replace('=', "").to_lowercase(),
         mv.uci().to_lowercase(),
     ];
+    // Варианты без суффиксов шаха/мата: «bxf7+» → «bxf7».
+    for base in [san.clone(), san.replace('x', ""), san.replace('=', "")] {
+        let trimmed = base.trim_end_matches(['+', '#']).to_lowercase();
+        if trimmed != base.to_lowercase() {
+            out.push(trimmed);
+        }
+    }
     let uci = mv.uci().to_lowercase();
     if uci.len() == 5 {
         out.push(uci[..4].to_string());
