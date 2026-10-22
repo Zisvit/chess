@@ -280,12 +280,35 @@ fn panel_border_line(
     out
 }
 
-fn panel_top(opts: &RenderOptions) -> String {
-    if opts.unicode {
-        panel_border_line(opts, "╔", "═", "╗", PANEL_BORDER)
+/// Верхняя граница с заголовком HUD: ровно 28 колонок.
+fn panel_header(opts: &RenderOptions) -> String {
+    let (left, title, rest, right, fill, fill_n) = if opts.unicode {
+        ("╔═ ", "◢ HUD", "// 2077", "╗", '═', PANEL_W - 18)
     } else {
-        panel_border_line(opts, "+", "-", "+", PANEL_BORDER)
+        ("+- ", "HUD", "// 2077", "+", '-', PANEL_W - 16)
+    };
+    let mut out = String::new();
+    if opts.color {
+        out.push_str(&ansi_bg(PANEL_BG));
+        out.push_str(&ansi_fg(PANEL_BORDER));
     }
+    out.push_str(left);
+    out.push_str(title);
+    if opts.color {
+        out.push_str(&ansi_fg(PANEL_ACCENT));
+    }
+    out.push(' ');
+    out.push_str(rest);
+    if opts.color {
+        out.push_str(&ansi_fg(PANEL_BORDER));
+    }
+    out.push(' ');
+    out.push_str(&fill.to_string().repeat(fill_n));
+    out.push_str(right);
+    if opts.color {
+        out.push_str("\x1b[0m");
+    }
+    out
 }
 
 fn panel_sep(opts: &RenderOptions) -> String {
@@ -416,26 +439,7 @@ fn hud_lines(game: &Game, opts: &RenderOptions, mode: Mode, level: u8) -> Vec<St
     let sans = game.sans();
     let mut rows = Vec::with_capacity(render::BOARD_H);
 
-    rows.push(panel_top(opts));
-    if opts.unicode {
-        rows.push(panel_row(
-            &[
-                ("◢ HUD ", Some(PANEL_BORDER)),
-                ("// 2077", Some(PANEL_ACCENT)),
-            ],
-            opts,
-        ));
-    } else {
-        rows.push(panel_row(
-            &[
-                ("HUD ", Some(PANEL_BORDER)),
-                ("// 2077", Some(PANEL_ACCENT)),
-            ],
-            opts,
-        ));
-    }
-    rows.push(panel_sep(opts));
-    rows.push(panel_row(&[("ХОД", Some(HUD_DIM))], opts));
+    rows.push(panel_header(opts));
 
     let turn_name = if game.pos.turn == Color::White {
         "БЕЛЫЕ"
@@ -460,7 +464,7 @@ fn hud_lines(game: &Game, opts: &RenderOptions, mode: Mode, level: u8) -> Vec<St
 
     let (eval_label, eval_text, eval_color, fill) = match st {
         Status::Checkmate(winner) | Status::Resigned(winner) => (
-            "итог  ",
+            "итог ",
             if winner == Color::White { "1-0" } else { "0-1" }.to_string(),
             if winner == Color::White {
                 HUD_GREEN
@@ -470,23 +474,15 @@ fn hud_lines(game: &Game, opts: &RenderOptions, mode: Mode, level: u8) -> Vec<St
             if winner == Color::White { 10 } else { 0 },
         ),
         Status::Stalemate | Status::DrawRepetition | Status::DrawFifty | Status::DrawMaterial => {
-            ("итог  ", "½-½".to_string(), HUD_DIM, 5)
+            ("итог ", "½-½".to_string(), HUD_DIM, 5)
         }
         _ => (
-            "оценка  ",
+            "оценка ",
             format!("{:+.2}", eval as f64 / 100.0),
             if eval >= 0 { HUD_GREEN } else { HUD_RED },
             (((eval.clamp(-500, 500) + 500) / 100) as usize).min(10),
         ),
     };
-    rows.push(panel_row(
-        &[
-            (eval_label, Some(HUD_DIM)),
-            (eval_text.as_str(), Some(eval_color)),
-        ],
-        opts,
-    ));
-
     let (full, empty) = if opts.unicode {
         ("█", "░")
     } else {
@@ -496,6 +492,9 @@ fn hud_lines(game: &Game, opts: &RenderOptions, mode: Mode, level: u8) -> Vec<St
     let empty_part = empty.repeat(10 - fill);
     rows.push(panel_row(
         &[
+            (eval_label, Some(HUD_DIM)),
+            (eval_text.as_str(), Some(eval_color)),
+            (" ", Some(HUD_DIM)),
             (full_part.as_str(), Some(eval_color)),
             (empty_part.as_str(), Some(HUD_DIM)),
         ],
@@ -535,7 +534,7 @@ fn hud_lines(game: &Game, opts: &RenderOptions, mode: Mode, level: u8) -> Vec<St
     rows.push(panel_sep(opts));
     rows.push(panel_row(&[("ХОДЫ", Some(HUD_DIM))], opts));
     let chunks: Vec<&[String]> = sans.chunks(2).collect();
-    let first = chunks.len().saturating_sub(8);
+    let first = chunks.len().saturating_sub(4);
     let mut shown = 0;
     if chunks.is_empty() {
         rows.push(panel_row(&[("—", Some(HUD_DIM))], opts));
@@ -555,7 +554,7 @@ fn hud_lines(game: &Game, opts: &RenderOptions, mode: Mode, level: u8) -> Vec<St
         rows.push(panel_row(&[(text.as_str(), Some(color))], opts));
         shown += 1;
     }
-    for _ in shown..8 {
+    for _ in shown..4 {
         rows.push(panel_row(&[], opts));
     }
 
@@ -1049,7 +1048,8 @@ pub fn load_game(path: &str) -> Result<Game, String> {
     Ok(game)
 }
 
-const MENU_W: usize = 48;
+/// Ширина рамки меню: совпадает с шириной доски (40 колонок).
+const MENU_W: usize = 38;
 const MENU_INNER: usize = MENU_W - 2;
 const MENU_TEXT_W: usize = MENU_INNER - 2;
 

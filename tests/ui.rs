@@ -121,7 +121,7 @@ fn экран_укладывается_в_80_колонок() {
     for opts in variants {
         let screen = render_state(&game, &opts, Mode::TwoHumans, 2, None, &[], Some("тест"));
         let lines: Vec<&str> = screen.lines().collect();
-        assert_eq!(lines.len(), 29, "экран должен быть 29 строк");
+        assert_eq!(lines.len(), 21, "экран должен быть 21 строка");
         for line in lines {
             let visible = strip_ansi(line);
             assert!(

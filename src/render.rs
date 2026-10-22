@@ -45,10 +45,12 @@ const LABEL_RIGHT_FG: (u8, u8, u8) = (255, 70, 200);
 const RULE_A: (u8, u8, u8) = (0, 240, 255);
 const RULE_B: (u8, u8, u8) = (255, 43, 214);
 
-/// Ширина клетки в символах: крупное поле, но всё ещё влезает в 80 колонок.
-pub const CELL_W: usize = 5;
-/// Высота клетки в строках: верх/центр/низ.
-const CELL_H: usize = 3;
+/// Ширина клетки в символах: доска физически квадратная и крупная,
+/// но фигура занимает уже четверть ширины, а не пятую.
+pub const CELL_W: usize = 4;
+/// Высота клетки в строках: фигура стоит в нижней строке клетки, верхняя —
+/// пустое «небо». Так глиф занимает половину высоты клетки.
+const CELL_H: usize = 2;
 /// Ширина области клеток без рамки и координат.
 pub const BOARD_W: usize = 8 * CELL_W;
 /// Высота доски вместе с верхней и нижней строкой файлов.
@@ -64,15 +66,6 @@ fn bg_code(rgb: (u8, u8, u8)) -> String {
 
 fn fg_code(rgb: (u8, u8, u8)) -> String {
     format!("\x1b[38;2;{};{};{}m", rgb.0, rgb.1, rgb.2)
-}
-
-/// Умножить яркость цвета на процент (для верхней/нижней полосы клетки).
-fn shade(rgb: (u8, u8, u8), percent: u16) -> (u8, u8, u8) {
-    (
-        (rgb.0 as u16 * percent / 100).min(255) as u8,
-        (rgb.1 as u16 * percent / 100).min(255) as u8,
-        (rgb.2 as u16 * percent / 100).min(255) as u8,
-    )
 }
 
 /// Смешать два цвета: `percent` — доля второго цвета.
@@ -150,7 +143,7 @@ pub fn title_line(opts: &RenderOptions) -> String {
     }
 }
 
-/// Строки доски без заголовка: подписи файлов сверху/снизу, 24 строки клеток.
+/// Строки доски без заголовка: подписи файлов сверху/снизу и строки клеток.
 /// Ровно [`BOARD_H`] строк — удобно ставить рядом с HUD-панелью.
 pub fn board_lines(
     pos: &Position,
@@ -180,10 +173,10 @@ pub fn board_lines(
 
     for r in &ranks {
         for row in 0..CELL_H {
-            let mid = row == CELL_H / 2;
+            let piece_row = row == CELL_H - 1;
             let mut line = String::new();
 
-            if mid {
+            if piece_row {
                 if opts.color {
                     line.push_str(&fg_code(LABEL_FG));
                     line.push_str("\x1b[1m");
@@ -241,12 +234,8 @@ pub fn board_lines(
                     background = CHECK_BG;
                 }
 
-                // Верхняя полоса клетки светлее, нижняя темнее — неоновый объём.
-                let background = match row {
-                    0 => shade(background, 120),
-                    2 => shade(background, 82),
-                    _ => background,
-                };
+                // Обе строки клетки одной яркости: иначе доска читается
+                // как горизонтальные полосы, а не как клетки.
 
                 let foreground = match piece {
                     Some(_) if is_target => CAPTURE_FG,
@@ -256,9 +245,9 @@ pub fn board_lines(
                     None => DOT_FG,
                 };
 
-                // В центре клетки — фигура. В цветном режиме обе стороны
-                // используют залитые глифы: сторону различает цвет.
-                let (content, foreground) = if mid {
+                // В верхней строке клетки — фигура. В цветном режиме обе
+                // стороны используют залитые глифы: сторону различает цвет.
+                let (content, foreground) = if piece_row {
                     let ch = match piece {
                         Some(p) => glyph(p, opts.unicode, opts.color),
                         None if is_target => dot,
@@ -288,7 +277,7 @@ pub fn board_lines(
             }
             line.push(bar);
             line.push(' ');
-            if mid {
+            if piece_row {
                 line.push((b'1' + *r as u8) as char);
             } else {
                 line.push(' ');
