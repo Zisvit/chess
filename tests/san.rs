@@ -69,6 +69,14 @@ fn рокировка_и_превращение() {
 }
 
 #[test]
+fn пешечный_захват_в_сан_начинается_с_файла() {
+    let pos =
+        Position::from_fen("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2").unwrap();
+    let mv = parse_move(&pos, "exd5").expect("exd5 допустим");
+    assert_eq!(move_to_san(&pos, &mv), "exd5");
+}
+
+#[test]
 fn шах_и_мат_в_нотации() {
     // Ф Fool's mate: Qh4#.
     let mut pos = Position::start();

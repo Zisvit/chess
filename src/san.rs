@@ -20,6 +20,10 @@ pub fn move_to_san(pos: &Position, mv: &Move) -> String {
             san.push_str(&disambiguate(pos, mv));
         }
         if is_capture(pos, mv) {
+            // Пешечный захват в SAN обязан начинаться с файла: exd5, а не xd5.
+            if piece.kind == PieceKind::Pawn {
+                san.push((b'a' + file_of(mv.from) as u8) as char);
+            }
             san.push('x');
         }
         san.push_str(&sq_name(mv.to));

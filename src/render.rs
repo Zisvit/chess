@@ -25,15 +25,19 @@ impl Default for RenderOptions {
 }
 
 // Киберпанк-палитра: тёмный неоновый грид, циан — белые, маджента — чёрные.
-const LIGHT_BG: (u8, u8, u8) = (44, 16, 84);
-const DARK_BG: (u8, u8, u8) = (15, 6, 30);
-const LAST_BG: (u8, u8, u8) = (92, 28, 128);
-const SEL_BG: (u8, u8, u8) = (0, 82, 98);
-const CHECK_BG: (u8, u8, u8) = (132, 14, 46);
-const TARGET_BG: (u8, u8, u8) = (8, 54, 40);
-const CAPTURE_BG: (u8, u8, u8) = (88, 12, 38);
-const WHITE_FG: (u8, u8, u8) = (0, 244, 255);
-const BLACK_FG: (u8, u8, u8) = (255, 46, 214);
+const LIGHT_BG: (u8, u8, u8) = (32, 22, 58);
+const DARK_BG: (u8, u8, u8) = (12, 8, 24);
+const LAST_BG: (u8, u8, u8) = (96, 52, 8);
+const SEL_BG: (u8, u8, u8) = (0, 70, 84);
+const CHECK_BG: (u8, u8, u8) = (120, 16, 42);
+const TARGET_BG: (u8, u8, u8) = (8, 48, 34);
+const CAPTURE_BG: (u8, u8, u8) = (80, 12, 30);
+const WHITE_FG: (u8, u8, u8) = (210, 255, 255);
+const BLACK_FG: (u8, u8, u8) = (255, 70, 225);
+// Тёмная подложка под фигурой: светлый глиф на ней читается лучше,
+// чем на подсвеченной клетке.
+const WHITE_GLOW: (u8, u8, u8) = (0, 70, 95);
+const BLACK_GLOW: (u8, u8, u8) = (90, 0, 80);
 const DOT_FG: (u8, u8, u8) = (57, 255, 136);
 const CAPTURE_FG: (u8, u8, u8) = (255, 88, 110);
 const LABEL_FG: (u8, u8, u8) = (0, 210, 235);
@@ -41,10 +45,14 @@ const LABEL_RIGHT_FG: (u8, u8, u8) = (255, 70, 200);
 const RULE_A: (u8, u8, u8) = (0, 240, 255);
 const RULE_B: (u8, u8, u8) = (255, 43, 214);
 
-/// Ширина клетки в символах (поле крупнее классических 3 символов).
-const CELL_W: usize = 7;
+/// Ширина клетки в символах: крупное поле, но всё ещё влезает в 80 колонок.
+pub const CELL_W: usize = 5;
 /// Высота клетки в строках: верх/центр/низ.
 const CELL_H: usize = 3;
+/// Ширина области клеток без рамки и координат.
+pub const BOARD_W: usize = 8 * CELL_W;
+/// Высота доски вместе с верхней и нижней строкой файлов.
+pub const BOARD_H: usize = 8 * CELL_H + 2;
 
 const WHITE_GLYPHS: [char; 6] = ['♙', '♘', '♗', '♖', '♕', '♔'];
 const BLACK_GLYPHS: [char; 6] = ['♟', '♞', '♝', '♜', '♛', '♚'];
@@ -94,28 +102,63 @@ fn neon_line(text: &str) -> String {
     out
 }
 
-fn glyph(piece: Piece, unicode: bool) -> char {
+/// Глиф фигуры. `filled` — брать залитый вариант (для цветного режима он
+/// читается заметно лучше контурного, сторону различает цвет).
+pub fn piece_glyph(kind: PieceKind, color: Color, unicode: bool, filled: bool) -> char {
     if unicode {
-        if piece.color == Color::White {
-            WHITE_GLYPHS[piece.kind.index()]
+        if filled || color == Color::Black {
+            BLACK_GLYPHS[kind.index()]
         } else {
-            BLACK_GLYPHS[piece.kind.index()]
+            WHITE_GLYPHS[kind.index()]
         }
-    } else if piece.color == Color::White {
-        piece.kind.char().to_ascii_uppercase()
+    } else if color == Color::White {
+        kind.char().to_ascii_uppercase()
     } else {
-        piece.kind.char()
+        kind.char()
     }
 }
 
-/// Нарисовать доску.
-pub fn render_board(
+fn glyph(piece: Piece, unicode: bool, filled: bool) -> char {
+    piece_glyph(piece.kind, piece.color, unicode, filled)
+}
+
+/// Ширина строки доски вместе с координатами.
+pub fn board_width() -> usize {
+    4 + BOARD_W + 4
+}
+
+/// Заголовок с неоновым градиентом.
+pub fn title_line(opts: &RenderOptions) -> String {
+    let width = board_width();
+    let title = if opts.unicode {
+        "▚▞ CYBER CHESS ▞▚"
+    } else {
+        "==[ CYBER CHESS ]=="
+    };
+    let rule_ch = if opts.unicode { '═' } else { '=' };
+    let mut rule = String::from("  ");
+    rule.push_str(title);
+    rule.push_str(
+        &rule_ch
+            .to_string()
+            .repeat(width.saturating_sub(2 + title.chars().count())),
+    );
+    if opts.color {
+        neon_line(&rule)
+    } else {
+        rule
+    }
+}
+
+/// Строки доски без заголовка: подписи файлов сверху/снизу, 24 строки клеток.
+/// Ровно [`BOARD_H`] строк — удобно ставить рядом с HUD-панелью.
+pub fn board_lines(
     pos: &Position,
     opts: &RenderOptions,
     last_move: Option<&Move>,
     selected: Option<Sq>,
     targets: &[Sq],
-) -> String {
+) -> Vec<String> {
     let ranks: Vec<usize> = if opts.flip {
         (0..8).collect()
     } else {
@@ -130,59 +173,34 @@ pub fn render_board(
     let check_sq = checked_square(pos);
 
     let bar = if opts.unicode { '│' } else { '|' };
-    let rule_ch = if opts.unicode { '═' } else { '=' };
     let dot = if opts.unicode { DOT } else { '*' };
-    let board_w = files.len() * CELL_W;
-    let width = 4 + board_w + 4;
 
-    let mut out = String::new();
-
-    // Верхняя неоновая линейка с названием.
-    let title = if opts.unicode {
-        "▚▞ CYBER CHESS ▞▚"
-    } else {
-        "==[ CYBER CHESS ]=="
-    };
-    let mut rule = String::from("  ");
-    rule.push_str(title);
-    rule.push_str(
-        &rule_ch
-            .to_string()
-            .repeat(width.saturating_sub(2 + title.chars().count())),
-    );
-    if opts.color {
-        out.push_str(&neon_line(&rule));
-    } else {
-        out.push_str(&rule);
-    }
-    out.push('\n');
-
-    // Верхние файлы.
-    out.push_str(&file_labels(&files, opts));
-    out.push('\n');
+    let mut lines = Vec::with_capacity(BOARD_H);
+    lines.push(file_labels(&files, opts));
 
     for r in &ranks {
         for row in 0..CELL_H {
             let mid = row == CELL_H / 2;
+            let mut line = String::new();
 
             if mid {
                 if opts.color {
-                    out.push_str(&fg_code(LABEL_FG));
-                    out.push_str("\x1b[1m");
+                    line.push_str(&fg_code(LABEL_FG));
+                    line.push_str("\x1b[1m");
                 }
-                out.push_str(&format!(" {} ", r + 1));
+                line.push_str(&format!(" {} ", r + 1));
                 if opts.color {
-                    out.push_str("\x1b[0m");
+                    line.push_str("\x1b[0m");
                 }
             } else {
-                out.push_str("   ");
+                line.push_str("   ");
             }
             if opts.color {
-                out.push_str(&fg_code(LABEL_FG));
+                line.push_str(&fg_code(LABEL_FG));
             }
-            out.push(bar);
+            line.push(bar);
             if opts.color {
-                out.push_str("\x1b[0m");
+                line.push_str("\x1b[0m");
             }
 
             for f in &files {
@@ -199,14 +217,14 @@ pub fn render_board(
                 let piece = pos.squares[sq as usize];
                 let is_target = targets.contains(&sq);
 
-                // Неоновое свечение клетки под фигурой.
+                // Тёмная неоновая подложка под фигурой.
                 if let Some(p) = piece {
                     let glow = if p.color == Color::White {
-                        WHITE_FG
+                        WHITE_GLOW
                     } else {
-                        BLACK_FG
+                        BLACK_GLOW
                     };
-                    background = blend(background, glow, 12);
+                    background = blend(background, glow, 32);
                 }
 
                 if is_target {
@@ -225,8 +243,8 @@ pub fn render_board(
 
                 // Верхняя полоса клетки светлее, нижняя темнее — неоновый объём.
                 let background = match row {
-                    0 => shade(background, 138),
-                    2 => shade(background, 70),
+                    0 => shade(background, 120),
+                    2 => shade(background, 82),
                     _ => background,
                 };
 
@@ -238,34 +256,11 @@ pub fn render_board(
                     None => DOT_FG,
                 };
 
-                // В цветном режиме фигура — неоновый «чип» с рамкой и буквой.
-                let (content, foreground) = if opts.color {
-                    if let Some(p) = piece {
-                        let letter = p.kind.char().to_ascii_uppercase();
-                        let ink = foreground;
-                        let frame = shade(ink, 65);
-                        let (chip, ink) = if opts.unicode {
-                            match row {
-                                0 => ("╭───╮".to_string(), frame),
-                                1 => (format!("│ {letter} │"), ink),
-                                _ => ("╰───╯".to_string(), frame),
-                            }
-                        } else {
-                            match row {
-                                0 => ("+---+".to_string(), frame),
-                                1 => (format!("| {letter} |"), ink),
-                                _ => ("+---+".to_string(), frame),
-                            }
-                        };
-                        (format!("{:^width$}", chip, width = CELL_W), ink)
-                    } else if is_target && mid {
-                        (format!("{:^width$}", dot, width = CELL_W), foreground)
-                    } else {
-                        (" ".repeat(CELL_W), foreground)
-                    }
-                } else if mid {
+                // В центре клетки — фигура. В цветном режиме обе стороны
+                // используют залитые глифы: сторону различает цвет.
+                let (content, foreground) = if mid {
                     let ch = match piece {
-                        Some(p) => glyph(p, opts.unicode),
+                        Some(p) => glyph(p, opts.unicode, opts.color),
                         None if is_target => dot,
                         None => ' ',
                     };
@@ -275,40 +270,55 @@ pub fn render_board(
                 };
 
                 if opts.color {
-                    out.push_str(&bg_code(background));
-                    out.push_str(&fg_code(foreground));
+                    line.push_str(&bg_code(background));
+                    line.push_str(&fg_code(foreground));
                     if piece.is_some() {
-                        out.push_str("\x1b[1m");
+                        line.push_str("\x1b[1m");
                     }
-                    out.push_str(&content);
-                    out.push_str("\x1b[0m");
+                    line.push_str(&content);
+                    line.push_str("\x1b[0m");
                 } else {
-                    out.push_str(&content);
+                    line.push_str(&content);
                 }
             }
 
             if opts.color {
-                out.push_str(&fg_code(LABEL_RIGHT_FG));
-                out.push_str("\x1b[1m");
+                line.push_str(&fg_code(LABEL_RIGHT_FG));
+                line.push_str("\x1b[1m");
             }
-            out.push(bar);
-            out.push(' ');
+            line.push(bar);
+            line.push(' ');
             if mid {
-                out.push((b'1' + *r as u8) as char);
+                line.push((b'1' + *r as u8) as char);
             } else {
-                out.push(' ');
+                line.push(' ');
             }
-            out.push(' ');
+            line.push(' ');
             if opts.color {
-                out.push_str("\x1b[0m");
+                line.push_str("\x1b[0m");
             }
-            out.push('\n');
+            lines.push(line);
         }
     }
 
-    // Нижние файлы.
-    out.push_str(&file_labels(&files, opts));
+    lines.push(file_labels(&files, opts));
+    lines
+}
+
+/// Нарисовать доску с заголовком (для меню и одиночного вывода).
+pub fn render_board(
+    pos: &Position,
+    opts: &RenderOptions,
+    last_move: Option<&Move>,
+    selected: Option<Sq>,
+    targets: &[Sq],
+) -> String {
+    let mut out = title_line(opts);
     out.push('\n');
+    for line in board_lines(pos, opts, last_move, selected, targets) {
+        out.push_str(&line);
+        out.push('\n');
+    }
     out
 }
 
@@ -335,23 +345,18 @@ fn file_labels(files: &[usize], opts: &RenderOptions) -> String {
 /// Однострочное описание позиции (для логов и тестов).
 pub fn describe_square(pos: &Position, sq: Sq) -> String {
     match pos.squares[sq as usize] {
-        Some(p) => format!(
-            "{}{} на {}",
-            if p.color == Color::White {
-                "белые"
-            } else {
-                "чёрные"
-            },
-            match p.kind {
-                PieceKind::Pawn => "пешка",
-                PieceKind::Knight => "конь",
-                PieceKind::Bishop => "слон",
-                PieceKind::Rook => "ладья",
-                PieceKind::Queen => "ферзь",
-                PieceKind::King => "король",
-            },
-            sq_name(sq)
-        ),
+        Some(p) => {
+            let white = p.color == Color::White;
+            let (adj, noun) = match p.kind {
+                PieceKind::Pawn => (if white { "белая" } else { "чёрная" }, "пешка"),
+                PieceKind::Knight => (if white { "белый" } else { "чёрный" }, "конь"),
+                PieceKind::Bishop => (if white { "белый" } else { "чёрный" }, "слон"),
+                PieceKind::Rook => (if white { "белая" } else { "чёрная" }, "ладья"),
+                PieceKind::Queen => (if white { "белый" } else { "чёрный" }, "ферзь"),
+                PieceKind::King => (if white { "белый" } else { "чёрный" }, "король"),
+            };
+            format!("{adj} {noun} на {}", sq_name(sq))
+        }
         None => format!("пусто {}", sq_name(sq)),
     }
 }
