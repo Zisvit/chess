@@ -39,7 +39,7 @@ pub fn is_square_attacked(pos: &Position, sq: Sq, by: Color) -> bool {
         [s + 15, s + 17]
     };
     for from in pawn_from {
-        if from >= 0 && from < 128 && crate::board::on_board(from) {
+        if (0..128).contains(&from) && crate::board::on_board(from) {
             if let Some(p) = pos.squares[from as usize] {
                 if p.color == by && p.kind == PieceKind::Pawn {
                     return true;
@@ -120,8 +120,8 @@ pub fn insufficient_material(pos: &Position) -> bool {
     }
 
     // Любая пешка, конь, ладья или ферзь — материала достаточно.
-    for c in 0..2 {
-        if counts[c][0] > 0 || counts[c][1] > 0 || counts[c][3] > 0 || counts[c][4] > 0 {
+    for count in counts.iter() {
+        if count[0] > 0 || count[1] > 0 || count[3] > 0 || count[4] > 0 {
             return false;
         }
     }
@@ -139,7 +139,7 @@ pub fn insufficient_material(pos: &Position) -> bool {
         let mut dark = 0usize;
         for (sq, p) in pos.pieces() {
             if p.kind == PieceKind::Bishop {
-                if (file_of(sq) + rank_of(sq)) % 2 == 0 {
+                if (file_of(sq) + rank_of(sq)).is_multiple_of(2) {
                     dark += 1;
                 } else {
                     light += 1;

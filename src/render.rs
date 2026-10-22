@@ -99,7 +99,7 @@ pub fn render_board(
             }
         ));
         out.push((b'a' + *f as u8) as char);
-        out.push_str(" ");
+        out.push(' ');
         if opts.color {
             out.push_str("\x1b[0m");
         }

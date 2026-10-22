@@ -124,10 +124,10 @@ impl Searcher {
 
         let reason = match best {
             Some(mv) => format!(
-                "минимакс d{}: {}{}",
+                "минимакс d{}: {} ({})",
                 done_depth,
                 format_score(best_score),
-                format!(" ({})", mv.uci())
+                mv.uci()
             ),
             None => "нет легальных ходов".to_string(),
         };
@@ -150,7 +150,7 @@ impl Searcher {
     }
 
     fn check_time(&mut self) {
-        if self.nodes % 1024 == 0 && self.out_of_time() {
+        if self.nodes.is_multiple_of(1024) && self.out_of_time() {
             self.aborted = true;
         }
     }
@@ -197,7 +197,7 @@ impl Searcher {
             return alpha;
         }
         if depth <= 0 {
-            return self.quiescence(pos, alpha, beta, ply);
+            return self.quiescence(pos, alpha, beta);
         }
 
         let alpha_orig = alpha;
@@ -208,16 +208,8 @@ impl Searcher {
             if entry.depth >= depth {
                 match entry.flag {
                     0 => return entry.score,
-                    1 => {
-                        if entry.score <= alpha {
-                            return entry.score;
-                        }
-                    }
-                    2 => {
-                        if entry.score >= beta {
-                            return entry.score;
-                        }
-                    }
+                    1 if entry.score <= alpha => return entry.score,
+                    2 if entry.score >= beta => return entry.score,
                     _ => {}
                 }
             }
@@ -274,7 +266,7 @@ impl Searcher {
         best_score
     }
 
-    fn quiescence(&mut self, pos: &Position, mut alpha: i32, beta: i32, ply: u32) -> i32 {
+    fn quiescence(&mut self, pos: &Position, mut alpha: i32, beta: i32) -> i32 {
         self.nodes += 1;
         self.check_time();
         if self.aborted {
@@ -299,7 +291,7 @@ impl Searcher {
         let ordered = self.order_captures(pos, captures);
         for mv in ordered {
             let np = make_move(pos, &mv);
-            let score = -self.quiescence(&np, -beta, -alpha, ply + 1);
+            let score = -self.quiescence(&np, -beta, -alpha);
             if self.aborted {
                 return alpha;
             }
@@ -366,7 +358,7 @@ impl Searcher {
                 (s, mv)
             })
             .collect();
-        scored.sort_by(|a, b| b.0.cmp(&a.0));
+        scored.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
         scored.into_iter().map(|(_, mv)| mv).collect()
     }
 
@@ -387,7 +379,7 @@ impl Searcher {
                 (s, mv)
             })
             .collect();
-        scored.sort_by(|a, b| b.0.cmp(&a.0));
+        scored.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
         scored.into_iter().map(|(_, mv)| mv).collect()
     }
 }

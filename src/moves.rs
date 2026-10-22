@@ -188,11 +188,10 @@ fn gen_pawn(pos: &Position, from: Sq, us: Color, moves: &mut Vec<Move>) {
                     moves.push(Move::new(from, target));
                 }
             }
-            None => {
-                if pos.ep == Some(target) {
-                    moves.push(Move::new(from, target));
-                }
+            None if pos.ep == Some(target) => {
+                moves.push(Move::new(from, target));
             }
+            None => {}
             _ => {}
         }
     }

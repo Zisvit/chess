@@ -46,6 +46,8 @@ pub struct Game {
     pub pos: Position,
     pub moves: Vec<Move>,
     pub positions: Vec<Position>,
+    /// Цвет сдавшегося игрока, если партия закончилась сдачей.
+    pub resigned: Option<Color>,
 }
 
 impl Game {
@@ -55,6 +57,7 @@ impl Game {
             pos: start.clone(),
             moves: Vec::new(),
             positions: vec![start],
+            resigned: None,
         }
     }
 
@@ -95,6 +98,8 @@ pub enum Status {
     DrawRepetition,
     DrawFifty,
     DrawMaterial,
+    /// Сдача: победитель — указанный цвет.
+    Resigned(Color),
 }
 
 impl Status {
@@ -108,6 +113,11 @@ impl Status {
             Status::DrawRepetition => "ничья: троекратное повторение".to_string(),
             Status::DrawFifty => "ничья: правило 50 ходов".to_string(),
             Status::DrawMaterial => "ничья: недостаточно материала".to_string(),
+            Status::Resigned(winner) => format!(
+                "{} сдался, победили {}",
+                winner.opposite().name(),
+                winner.name()
+            ),
         }
     }
 
@@ -119,8 +129,8 @@ impl Status {
     /// Результат партии в нотации PGN.
     pub fn result(self) -> &'static str {
         match self {
-            Status::Checkmate(Color::White) => "1-0",
-            Status::Checkmate(Color::Black) => "0-1",
+            Status::Checkmate(Color::White) | Status::Resigned(Color::White) => "1-0",
+            Status::Checkmate(Color::Black) | Status::Resigned(Color::Black) => "0-1",
             Status::Stalemate
             | Status::DrawRepetition
             | Status::DrawFifty
@@ -132,6 +142,9 @@ impl Status {
 
 /// Определить состояние партии.
 pub fn status(game: &Game) -> Status {
+    if let Some(loser) = game.resigned {
+        return Status::Resigned(loser.opposite());
+    }
     if generate_legal(&game.pos).is_empty() {
         return if in_check(&game.pos, game.pos.turn) {
             Status::Checkmate(game.pos.turn.opposite())
@@ -333,12 +346,12 @@ pub fn run(opts: RenderOptions, mode: Mode, level: u8, start: Position) -> io::R
         // Ход ИИ?
         let ai_color = match mode {
             Mode::VsAi { human_color } => human_color.opposite(),
-            Mode::AiVsAi => game.pos.turn,
-            Mode::TwoHumans => game.pos.turn,
+            Mode::AiVsAi | Mode::TwoHumans => game.pos.turn,
         };
         let ai_turn = match mode {
             Mode::TwoHumans => false,
-            _ => true,
+            Mode::AiVsAi => true,
+            Mode::VsAi { human_color } => game.pos.turn != human_color,
         };
 
         if ai_turn {
@@ -388,17 +401,22 @@ pub fn run(opts: RenderOptions, mode: Mode, level: u8, start: Position) -> io::R
             }
             "legal" | "легальные" => {
                 let moves = generate_legal(&game.pos);
-                let filtered: Vec<&Move> = match render::parse_square(&arg) {
+                let square = render::parse_square(&arg);
+                if let Some(sq) = square {
+                    if game.pos.squares[sq as usize].is_none() {
+                        println!("  На {} нет фигуры.", render::square_name(sq));
+                        continue;
+                    }
+                }
+                let filtered: Vec<&Move> = match square {
                     Some(sq) => moves.iter().filter(|m| m.from == sq).collect(),
                     None => moves.iter().collect(),
                 };
                 if filtered.is_empty() {
                     println!("  Нет легальных ходов.");
                 } else {
-                    let list: Vec<String> = filtered
-                        .iter()
-                        .map(|m| move_to_san(&game.pos, *m))
-                        .collect();
+                    let list: Vec<String> =
+                        filtered.iter().map(|m| move_to_san(&game.pos, m)).collect();
                     println!("  {}", list.join(", "));
                 }
             }
@@ -453,11 +471,12 @@ pub fn run(opts: RenderOptions, mode: Mode, level: u8, start: Position) -> io::R
             "flip" | "флип" => opts.flip = !opts.flip,
             "resign" | "сдаться" => {
                 let loser = game.pos.turn;
-                let winner = loser.opposite();
-                println!("  {} сдался. Победили {}.", loser.name(), winner.name());
-                game.moves.clear();
-                game.positions.truncate(1);
-                game.pos = game.start.clone();
+                game.resigned = Some(loser);
+                println!(
+                    "  {} сдался. Победили {}.",
+                    loser.name(),
+                    loser.opposite().name()
+                );
             }
             "new" | "n" | "новая" => {
                 game = Game::new(game.start.clone());

@@ -176,11 +176,11 @@ pub fn evaluate_white(pos: &Position) -> i32 {
     }
 
     // Пешечный щит перед королём.
-    for c in 0..2 {
-        if let Some(ksq) = king_sq[c] {
+    for (c, king) in king_sq.iter().enumerate() {
+        if let Some(ksq) = king {
             let sign = if c == 0 { 1 } else { -1 };
-            let kfile = file_of(ksq) as i32;
-            let krank = rank_of(ksq) as i32;
+            let kfile = file_of(*ksq) as i32;
+            let krank = rank_of(*ksq) as i32;
             let dir = if c == 0 { 1 } else { -1 };
             for df in [-1, 0, 1] {
                 let f = kfile + df;
