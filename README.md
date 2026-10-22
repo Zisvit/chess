@@ -26,11 +26,21 @@
 
 ## Запуск
 
+Один раз установить (сборка без сети, бинарь кладётся в `~/.local/bin`):
+
 ```bash
-cargo build --release          # сборка (сеть не нужна)
-cargo run --release            # игра с меню выбора режима
-cargo run --release -- --help  # все ключи
+make install
 ```
+
+Дальше — просто из любого каталога:
+
+```bash
+chess            # меню выбора режима
+chess --mode ai  # сразу против ИИ
+```
+
+Короткие команды для разработки: `make play`, `make ai`, `make demo`, `make test`.
+Без установки: `cargo run --release`.
 
 ## Режимы
 
