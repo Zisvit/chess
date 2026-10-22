@@ -230,21 +230,48 @@ pub fn render_state(
     let st = status(game);
     let balance = material_balance(game);
     let eval = evaluate_white(&game.pos);
+    let eval_text = if opts.color {
+        let (r, g, b) = if eval >= 0 {
+            (57, 255, 136)
+        } else {
+            (255, 88, 110)
+        };
+        format!("\x1b[38;2;{r};{g};{b}m{:+.2}\x1b[0m", eval as f64 / 100.0)
+    } else {
+        format!("{:+.2}", eval as f64 / 100.0)
+    };
+    let check_mark = if st == Status::Check {
+        if opts.color {
+            "  ·  \x1b[1m\x1b[38;2;255;80;110mШАХ!\x1b[0m".to_string()
+        } else {
+            "  ·  ШАХ!".to_string()
+        }
+    } else {
+        String::new()
+    };
     out.push_str(&format!(
-        "  {}  ·  ход #{}{}  ·  {}  ·  оценка {:+.2} (белые)  ·  материал {:+}  ·  режим: {}, уровень ИИ: {}\n",
+        "  ▸ {}  ·  ход #{}  ·  оценка {}  ·  материал {:+}{}\n",
         if game.pos.turn == Color::White {
             "белые ходят"
         } else {
             "чёрные ходят"
         },
         game.pos.fullmove,
-        if st == Status::Check { "  ⚠ ШАХ" } else { "" },
-        st.text(),
-        eval as f64 / 100.0,
+        eval_text,
         balance,
-        mode.label(),
-        level,
+        check_mark,
     ));
+
+    let mut hud = format!("  режим: {}  ·  уровень ИИ: {}", mode.label(), level);
+    if st.is_over() {
+        hud.push_str(&format!("  ·  {}", st.text()));
+    }
+    if opts.color {
+        out.push_str(&format!("\x1b[38;2;150;120;180m{hud}\x1b[0m\n"));
+    } else {
+        out.push_str(&hud);
+        out.push('\n');
+    }
 
     let sans = game.sans();
     if !sans.is_empty() {
