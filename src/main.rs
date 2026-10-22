@@ -11,8 +11,8 @@ const HELP: &str = "\
 Терминальные шахматы (Rust, без зависимостей)
 
 Использование:
-  chess                 — игра с меню выбора режима
-  chess --mode ai       — человек против ИИ (цвет: --color white|black)
+  chess                 — игра; режим выбирается в интерфейсе
+  chess --mode ai       — сразу человек против ИИ (цвет: --color white|black)
   chess --mode ai-ai    — ИИ против ИИ
   chess --mode two      — двое за одной доской
   chess --level 3       — сложность ИИ: 1 (легко), 2 (средне), 3 (сложно)
@@ -136,7 +136,7 @@ fn main() -> ExitCode {
 
     let (mode, level) = match mode {
         Some(m) => (m, level),
-        None => match ui::choose_mode() {
+        None => match ui::choose_mode(&opts, &start) {
             Ok(v) => v,
             Err(e) => {
                 eprintln!("Ошибка ввода: {e}");

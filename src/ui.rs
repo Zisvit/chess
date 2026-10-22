@@ -293,6 +293,7 @@ fn help_text() -> String {
   save [файл]      — сохранить партию
   load <файл>      — загрузить партию
   level <1|2|3>    — сложность ИИ
+  mode             — выбрать режим заново (новая партия)
   flip             — перевернуть доску
   resign           — сдаться
   new              — новая партия
@@ -304,12 +305,11 @@ fn help_text() -> String {
 }
 
 /// Основной игровой цикл.
-pub fn run(opts: RenderOptions, mode: Mode, level: u8, start: Position) -> io::Result<()> {
+pub fn run(opts: RenderOptions, mut mode: Mode, mut level: u8, start: Position) -> io::Result<()> {
     let stdin = io::stdin();
     let mut input = stdin.lock();
     let mut game = Game::new(start);
     let mut opts = opts;
-    let mut level = level;
     let mut selected: Option<Sq> = None;
     let mut targets: Vec<Sq> = Vec::new();
 
@@ -322,13 +322,23 @@ pub fn run(opts: RenderOptions, mode: Mode, level: u8, start: Position) -> io::R
 
         if st.is_over() {
             println!("\n  ПАРТИЯ ОКОНЧЕНА: {}", st.text());
-            println!("  Введите new (новая партия) или quit (выход).");
+            println!("  Введите new (новая партия), mode (сменить режим) или quit (выход).");
             let mut line = String::new();
             if input.read_line(&mut line)? == 0 {
                 return Ok(());
             }
             match line.trim().to_lowercase().as_str() {
                 "new" | "n" => {
+                    game = Game::new(game.start.clone());
+                    selected = None;
+                    targets.clear();
+                    continue;
+                }
+                "mode" | "menu" | "режим" => {
+                    if let Ok((m, l)) = choose_mode_from(&mut input, &opts, &game.start) {
+                        mode = m;
+                        level = l;
+                    }
                     game = Game::new(game.start.clone());
                     selected = None;
                     targets.clear();
@@ -468,6 +478,19 @@ pub fn run(opts: RenderOptions, mode: Mode, level: u8, start: Position) -> io::R
                 }
                 _ => println!("  Уровень должен быть 1, 2 или 3."),
             },
+            "mode" | "menu" | "режим" => {
+                match choose_mode_from(&mut input, &opts, &game.start) {
+                    Ok((m, l)) => {
+                        mode = m;
+                        level = l;
+                        game = Game::new(game.start.clone());
+                        selected = None;
+                        targets.clear();
+                        println!("  Режим: {}, уровень ИИ: {level}.", mode.label());
+                    }
+                    Err(e) => println!("  Не удалось выбрать режим: {e}"),
+                }
+            }
             "flip" | "флип" => opts.flip = !opts.flip,
             "resign" | "сдаться" => {
                 let loser = game.pos.turn;
@@ -577,20 +600,36 @@ pub fn load_game(path: &str) -> Result<Game, String> {
     Ok(game)
 }
 
-/// Меню выбора режима.
-pub fn choose_mode() -> io::Result<(Mode, u8)> {
+/// Меню выбора режима (экран интерфейса: доска + список режимов).
+pub fn choose_mode(opts: &RenderOptions, start: &Position) -> io::Result<(Mode, u8)> {
     let stdin = io::stdin();
     let mut input = stdin.lock();
-    println!("\n  Режим партии:");
+    choose_mode_from(&mut input, opts, start)
+}
+
+/// Меню режима с произвольным потоком ввода (для REPL и тестов).
+pub fn choose_mode_from<R: BufRead>(
+    input: &mut R,
+    opts: &RenderOptions,
+    start: &Position,
+) -> io::Result<(Mode, u8)> {
+    print!("\n{}", render::render_board(start, opts, None, None, &[]));
+    println!("  ВЫБОР РЕЖИМА");
     println!("    1) человек (белые) против ИИ");
     println!("    2) человек (чёрные) против ИИ");
     println!("    3) ИИ против ИИ");
     println!("    4) двое за одной доской");
-    print!("  Выбор [1-4]: ");
+    println!("    Enter — человек (белые) против ИИ");
+    print!("  Режим [1-4]: ");
     let _ = io::stdout().flush();
     let mut line = String::new();
     if input.read_line(&mut line)? == 0 {
-        return Ok((Mode::TwoHumans, 2));
+        return Ok((
+            Mode::VsAi {
+                human_color: Color::White,
+            },
+            2,
+        ));
     }
     let mode = match line.trim() {
         "2" => Mode::VsAi {
@@ -606,8 +645,8 @@ pub fn choose_mode() -> io::Result<(Mode, u8)> {
     let level = match mode {
         Mode::TwoHumans => 2,
         _ => {
-            println!("  Сложность ИИ: 1) легко  2) средне  3) сложно");
-            print!("  Выбор [1-3]: ");
+            println!("  Сложность: 1) легко  2) средне  3) сложно   (Enter — средне)");
+            print!("  Уровень [1-3]: ");
             let _ = io::stdout().flush();
             let mut l2 = String::new();
             if input.read_line(&mut l2)? == 0 {
