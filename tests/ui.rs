@@ -5,6 +5,7 @@ use std::io::Cursor;
 use chess::board::{Color, PieceKind, Position};
 use chess::render::RenderOptions;
 use chess::san::parse_move;
+use chess::theme::{BoardSize, HudLayout, PieceChoice, PieceStyle, ThemeName};
 use chess::ui::{captured_pieces, choose_mode_from, render_state, Game, Mode};
 
 fn menu(input: &str) -> (Mode, u8) {
@@ -133,4 +134,134 @@ fn экран_укладывается_в_80_колонок() {
         assert!(clean.contains("HUD"));
         assert!(clean.contains("тест"));
     }
+}
+
+#[test]
+fn раскладки_и_размеры_дают_нужную_высоту() {
+    let game = Game::new(Position::start());
+    let cases = [
+        (RenderOptions::default(), 21),
+        (
+            RenderOptions {
+                size: BoardSize::Compact,
+                ..Default::default()
+            },
+            21,
+        ),
+        (
+            RenderOptions {
+                size: BoardSize::Grand,
+                ..Default::default()
+            },
+            29,
+        ),
+        (
+            RenderOptions {
+                hud: HudLayout::Below,
+                ..Default::default()
+            },
+            27,
+        ),
+        (
+            RenderOptions {
+                hud: HudLayout::None,
+                ..Default::default()
+            },
+            22,
+        ),
+        (
+            RenderOptions {
+                size: BoardSize::Grand,
+                hud: HudLayout::Below,
+                ..Default::default()
+            },
+            35,
+        ),
+        (
+            RenderOptions {
+                size: BoardSize::Grand,
+                hud: HudLayout::None,
+                ..Default::default()
+            },
+            30,
+        ),
+    ];
+    for (opts, expected) in cases {
+        let screen = render_state(&game, &opts, Mode::TwoHumans, 2, None, &[], None);
+        let lines: Vec<&str> = screen.lines().collect();
+        assert_eq!(
+            lines.len(),
+            expected,
+            "неверная высота для {:?}/{:?}",
+            opts.size,
+            opts.hud
+        );
+        for line in lines {
+            let visible = strip_ansi(line);
+            assert!(
+                visible.chars().count() <= 80,
+                "строка шире 80 колонок ({}): {visible:?}",
+                opts.size.label()
+            );
+        }
+    }
+}
+
+#[test]
+fn каждая_тема_рисует_свой_заголовок() {
+    let game = Game::new(Position::start());
+    for theme in ThemeName::ALL {
+        let opts = RenderOptions {
+            theme,
+            palette: theme.palette(),
+            ..Default::default()
+        };
+        let screen = render_state(&game, &opts, Mode::AiVsAi, 3, None, &[], None);
+        let clean = strip_ansi(&screen);
+        assert!(
+            clean.contains(theme.title()),
+            "в экране нет заголовка темы {}: {clean}",
+            theme.label()
+        );
+        assert!(clean.contains("HUD"));
+    }
+}
+
+#[test]
+fn стили_фигур_и_режим_без_цвета() {
+    let default = RenderOptions::default();
+    assert_eq!(default.piece_style(), PieceStyle::Solid);
+
+    let mut classic = RenderOptions {
+        theme: ThemeName::Classic,
+        palette: ThemeName::Classic.palette(),
+        ..Default::default()
+    };
+    assert_eq!(classic.piece_style(), PieceStyle::Classic);
+
+    classic.pieces = PieceChoice::Outline;
+    assert_eq!(classic.piece_style(), PieceStyle::Outline);
+
+    classic.color = false;
+    assert_eq!(
+        classic.piece_style(),
+        PieceStyle::Classic,
+        "без цвета стороны должны различаться контуром/заливкой"
+    );
+    assert_eq!(classic.pieces_label(), "outline→classic");
+}
+
+#[test]
+fn меню_работает_с_кастомным_видом() {
+    let mut cursor = Cursor::new(b"4\n".as_slice());
+    let opts = RenderOptions {
+        theme: ThemeName::Nord,
+        palette: ThemeName::Nord.palette(),
+        size: BoardSize::Grand,
+        hud: HudLayout::Below,
+        ..Default::default()
+    };
+    let mode = choose_mode_from(&mut cursor, &opts, &Position::start())
+        .expect("меню должно работать с кастомной темой");
+    assert_eq!(mode, (Mode::TwoHumans, 2));
 }

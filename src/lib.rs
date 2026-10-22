@@ -4,6 +4,7 @@
 
 pub mod board;
 pub mod book;
+pub mod config;
 pub mod engine;
 pub mod eval;
 pub mod hash;
@@ -12,4 +13,5 @@ pub mod pgn;
 pub mod render;
 pub mod rules;
 pub mod san;
+pub mod theme;
 pub mod ui;

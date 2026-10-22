@@ -3,8 +3,9 @@
 use std::process::ExitCode;
 
 use chess::board::{Color, Position};
+use chess::config::Settings;
 use chess::moves::generate_legal;
-use chess::render::RenderOptions;
+use chess::theme::{BoardSize, HudLayout, PieceChoice, ThemeName};
 use chess::ui::{self, Mode};
 
 const HELP: &str = "\
@@ -21,15 +22,50 @@ const HELP: &str = "\
   chess --perft <N>     — число узлов перебора на глубине N
   chess --no-color      — без ANSI-цветов
   chess --ascii         — ASCII-фигуры вместо юникодных
+  chess --flip          — доска от чёрных
+
+Внешний вид:
+  chess --theme cyber|classic|nord|matrix|amber|mono
+  chess --size compact|normal|grand
+  chess --pieces auto|solid|classic|outline
+  chess --hud right|below|none
+  chess --config <файл> — свой конфиг (по умолчанию ~/.config/chess/config)
 
 Примеры:
   chess --mode ai --color black --level 2
+  chess --theme classic --size grand
+  chess --hud below --theme nord
   chess --fen \"8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1\" --legal-moves
 ";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let mut opts = RenderOptions::default();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        print!("{HELP}");
+        return ExitCode::SUCCESS;
+    }
+
+    // Путь к конфигу ищем до разбора флагов: файл загружается первым,
+    // а CLI-значения накладываются поверх него.
+    let config_path = {
+        let mut found = None;
+        let mut i = 0;
+        while i < args.len() {
+            if args[i] == "--config" {
+                found = args.get(i + 1).cloned();
+            } else if let Some(v) = args[i].strip_prefix("--config=") {
+                found = Some(v.to_string());
+            }
+            i += 1;
+        }
+        found
+    };
+    let outcome = Settings::load(config_path.as_deref().map(std::path::Path::new));
+    for warning in &outcome.warnings {
+        eprintln!("config: {warning}");
+    }
+    let mut settings = outcome.settings;
+
     let mut mode: Option<Mode> = None;
     let mut level: u8 = 2;
     let mut human_color = Color::White;
@@ -99,8 +135,60 @@ fn main() -> ExitCode {
                     }
                 }
             }
-            "--no-color" => opts.color = false,
-            "--ascii" => opts.unicode = false,
+            "--theme" => {
+                i += 1;
+                match args.get(i).and_then(|s| ThemeName::from_name(s)) {
+                    Some(theme) => settings.set_theme(theme),
+                    None => {
+                        eprintln!("--theme: cyber | classic | nord | matrix | amber | mono");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            "--size" => {
+                i += 1;
+                match args.get(i).and_then(|s| BoardSize::from_name(s)) {
+                    Some(size) => settings.set_size(size),
+                    None => {
+                        eprintln!("--size: compact | normal | grand");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            "--pieces" => {
+                i += 1;
+                match args.get(i).and_then(|s| PieceChoice::from_name(s)) {
+                    Some(pieces) => settings.set_pieces(pieces),
+                    None => {
+                        eprintln!("--pieces: auto | solid | classic | outline");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            "--hud" => {
+                i += 1;
+                match args.get(i).and_then(|s| HudLayout::from_name(s)) {
+                    Some(hud) => settings.set_hud(hud),
+                    None => {
+                        eprintln!("--hud: right | below | none");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            "--config" => {
+                i += 1;
+                match args.get(i) {
+                    Some(path) if !path.starts_with("--") => {}
+                    _ => {
+                        eprintln!("--config требует путь к файлу");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+            "--flip" => settings.opts.flip = true,
+            "--no-color" => settings.opts.color = false,
+            "--ascii" => settings.opts.unicode = false,
+            other if other.starts_with("--config=") => {}
             other => {
                 eprintln!("Неизвестный аргумент: {other}\n\n{HELP}");
                 return ExitCode::FAILURE;
@@ -136,7 +224,7 @@ fn main() -> ExitCode {
 
     let (mode, level) = match mode {
         Some(m) => (m, level),
-        None => match ui::choose_mode(&opts, &start) {
+        None => match ui::choose_mode(&settings.opts, &start) {
             Ok(v) => v,
             Err(e) => {
                 eprintln!("Ошибка ввода: {e}");
@@ -145,7 +233,7 @@ fn main() -> ExitCode {
         },
     };
 
-    if let Err(e) = ui::run(opts, mode, level, start) {
+    if let Err(e) = ui::run(settings, mode, level, start) {
         eprintln!("Ошибка: {e}");
         return ExitCode::FAILURE;
     }

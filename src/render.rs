@@ -1,7 +1,8 @@
-//! Рендер доски в терминале: киберпанк-палитра, неоновые чипы фигур, подсветки.
+//! Рендер доски: темы, размеры клетки, фигуры и подсветки.
 
 use crate::board::{file_of, make_sq, rank_of, sq_name, Color, Piece, PieceKind, Position, Sq};
 use crate::moves::Move;
+use crate::theme::{BoardSize, Palette, PieceChoice, PieceStyle, Rgb, ThemeName};
 
 /// Настройки отображения.
 #[derive(Clone, Copy, Debug)]
@@ -12,6 +13,16 @@ pub struct RenderOptions {
     pub unicode: bool,
     /// Доска «от чёрных» (перевёрнутая).
     pub flip: bool,
+    /// Тема.
+    pub theme: ThemeName,
+    /// Разрешённая палитра (тема + цветовые оверрайды).
+    pub palette: Palette,
+    /// Пресет размера клетки.
+    pub size: BoardSize,
+    /// Стиль фигур (`auto` — по теме).
+    pub pieces: PieceChoice,
+    /// Раскладка HUD.
+    pub hud: crate::theme::HudLayout,
 }
 
 impl Default for RenderOptions {
@@ -20,62 +31,76 @@ impl Default for RenderOptions {
             color: true,
             unicode: true,
             flip: false,
+            theme: ThemeName::Cyber,
+            palette: ThemeName::Cyber.palette(),
+            size: BoardSize::Normal,
+            pieces: PieceChoice::Auto,
+            hud: crate::theme::HudLayout::Right,
         }
     }
 }
 
-// Киберпанк-палитра: тёмный неоновый грид, циан — белые, маджента — чёрные.
-const LIGHT_BG: (u8, u8, u8) = (32, 22, 58);
-const DARK_BG: (u8, u8, u8) = (12, 8, 24);
-const LAST_BG: (u8, u8, u8) = (96, 52, 8);
-const SEL_BG: (u8, u8, u8) = (0, 70, 84);
-const CHECK_BG: (u8, u8, u8) = (120, 16, 42);
-const TARGET_BG: (u8, u8, u8) = (8, 48, 34);
-const CAPTURE_BG: (u8, u8, u8) = (80, 12, 30);
-const WHITE_FG: (u8, u8, u8) = (210, 255, 255);
-const BLACK_FG: (u8, u8, u8) = (255, 70, 225);
-// Тёмная подложка под фигурой: светлый глиф на ней читается лучше,
-// чем на подсвеченной клетке.
-const WHITE_GLOW: (u8, u8, u8) = (0, 70, 95);
-const BLACK_GLOW: (u8, u8, u8) = (90, 0, 80);
-const DOT_FG: (u8, u8, u8) = (57, 255, 136);
-const CAPTURE_FG: (u8, u8, u8) = (255, 88, 110);
-const LABEL_FG: (u8, u8, u8) = (0, 210, 235);
-const LABEL_RIGHT_FG: (u8, u8, u8) = (255, 70, 200);
-const RULE_A: (u8, u8, u8) = (0, 240, 255);
-const RULE_B: (u8, u8, u8) = (255, 43, 214);
+impl RenderOptions {
+    /// Итоговый стиль фигур. Без цвета всегда classic: иначе стороны
+    /// неразличимы, ведь залитые глифы одинаковы.
+    pub fn piece_style(&self) -> PieceStyle {
+        if !self.color {
+            return PieceStyle::Classic;
+        }
+        match self.pieces {
+            PieceChoice::Auto => self.theme.default_pieces(),
+            PieceChoice::Solid => PieceStyle::Solid,
+            PieceChoice::Classic => PieceStyle::Classic,
+            PieceChoice::Outline => PieceStyle::Outline,
+        }
+    }
 
-/// Ширина клетки в символах: доска физически квадратная и крупная,
-/// но фигура занимает уже четверть ширины, а не пятую.
-pub const CELL_W: usize = 4;
-/// Высота клетки в строках: фигура стоит в нижней строке клетки, верхняя —
-/// пустое «небо». Так глиф занимает половину высоты клетки.
-const CELL_H: usize = 2;
-/// Ширина области клеток без рамки и координат.
-pub const BOARD_W: usize = 8 * CELL_W;
-/// Высота доски вместе с верхней и нижней строкой файлов.
-pub const BOARD_H: usize = 8 * CELL_H + 2;
+    /// Подпись для HUD/настроек.
+    pub fn pieces_label(&self) -> String {
+        if !self.color {
+            return match self.pieces {
+                PieceChoice::Auto => "auto→classic".to_string(),
+                other => format!("{}→classic", other.label()),
+            };
+        }
+        match self.pieces {
+            PieceChoice::Auto => format!("auto→{}", self.piece_style().label()),
+            other => other.label().to_string(),
+        }
+    }
+}
 
 const WHITE_GLYPHS: [char; 6] = ['♙', '♘', '♗', '♖', '♕', '♔'];
 const BLACK_GLYPHS: [char; 6] = ['♟', '♞', '♝', '♜', '♛', '♚'];
 const DOT: char = '◆';
 
-fn bg_code(rgb: (u8, u8, u8)) -> String {
+fn bg_code(rgb: Rgb) -> String {
     format!("\x1b[48;2;{};{};{}m", rgb.0, rgb.1, rgb.2)
 }
 
-fn fg_code(rgb: (u8, u8, u8)) -> String {
+fn fg_code(rgb: Rgb) -> String {
     format!("\x1b[38;2;{};{};{}m", rgb.0, rgb.1, rgb.2)
 }
 
 /// Смешать два цвета: `percent` — доля второго цвета.
-fn blend(a: (u8, u8, u8), b: (u8, u8, u8), percent: u16) -> (u8, u8, u8) {
+pub fn blend(a: Rgb, b: Rgb, percent: u16) -> Rgb {
     let mix = |x: u8, y: u8| ((x as u16 * (100 - percent) + y as u16 * percent) / 100) as u8;
     (mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
 }
 
-/// Строка с градиентом циан → маджента (каждый символ своим цветом).
-fn neon_line(text: &str) -> String {
+/// Мягко осветлить (`percent > 100`) или затемнить клетку.
+fn shade(rgb: Rgb, percent: u16) -> Rgb {
+    let scale = |x: u8| ((x as u16 * percent) / 100).min(255) as u8;
+    (scale(rgb.0), scale(rgb.1), scale(rgb.2))
+}
+
+/// Строка с градиентом из палитры (каждый символ своим цветом).
+fn neon_line(text: &str, opts: &RenderOptions) -> String {
+    if !opts.color {
+        return text.to_string();
+    }
+    let a = opts.palette.rule_a;
+    let b = opts.palette.rule_b;
     let chars: Vec<char> = text.chars().collect();
     let len = chars.len();
     let mut out = String::from("\x1b[1m");
@@ -85,66 +110,68 @@ fn neon_line(text: &str) -> String {
         } else {
             i as f32 / (len - 1) as f32
         };
-        let r = (RULE_A.0 as f32 + (RULE_B.0 as f32 - RULE_A.0 as f32) * t) as u8;
-        let g = (RULE_A.1 as f32 + (RULE_B.1 as f32 - RULE_A.1 as f32) * t) as u8;
-        let b = (RULE_A.2 as f32 + (RULE_B.2 as f32 - RULE_A.2 as f32) * t) as u8;
-        out.push_str(&fg_code((r, g, b)));
+        let r = (a.0 as f32 + (b.0 as f32 - a.0 as f32) * t) as u8;
+        let g = (a.1 as f32 + (b.1 as f32 - a.1 as f32) * t) as u8;
+        let bl = (a.2 as f32 + (b.2 as f32 - a.2 as f32) * t) as u8;
+        out.push_str(&fg_code((r, g, bl)));
         out.push(ch);
     }
     out.push_str("\x1b[0m");
     out
 }
 
-/// Глиф фигуры. `filled` — брать залитый вариант (для цветного режима он
-/// читается заметно лучше контурного, сторону различает цвет).
-pub fn piece_glyph(kind: PieceKind, color: Color, unicode: bool, filled: bool) -> char {
-    if unicode {
-        if filled || color == Color::Black {
-            BLACK_GLYPHS[kind.index()]
+/// Глиф фигуры с учётом стиля.
+pub fn piece_glyph(kind: PieceKind, color: Color, unicode: bool, style: PieceStyle) -> char {
+    if !unicode {
+        return if color == Color::White {
+            kind.char().to_ascii_uppercase()
         } else {
-            WHITE_GLYPHS[kind.index()]
+            kind.char()
+        };
+    }
+    match style {
+        PieceStyle::Solid => BLACK_GLYPHS[kind.index()],
+        PieceStyle::Classic => {
+            if color == Color::White {
+                WHITE_GLYPHS[kind.index()]
+            } else {
+                BLACK_GLYPHS[kind.index()]
+            }
         }
-    } else if color == Color::White {
-        kind.char().to_ascii_uppercase()
-    } else {
-        kind.char()
+        PieceStyle::Outline => WHITE_GLYPHS[kind.index()],
     }
 }
 
-fn glyph(piece: Piece, unicode: bool, filled: bool) -> char {
-    piece_glyph(piece.kind, piece.color, unicode, filled)
+fn glyph(piece: Piece, opts: &RenderOptions) -> char {
+    piece_glyph(piece.kind, piece.color, opts.unicode, opts.piece_style())
 }
 
 /// Ширина строки доски вместе с координатами.
-pub fn board_width() -> usize {
-    4 + BOARD_W + 4
+pub fn board_width(opts: &RenderOptions) -> usize {
+    4 + opts.size.board_w() + 4
 }
 
-/// Заголовок с неоновым градиентом.
+/// Заголовок с градиентом темы.
 pub fn title_line(opts: &RenderOptions) -> String {
-    let width = board_width();
+    let width = board_width(opts);
     let title = if opts.unicode {
-        "▚▞ CYBER CHESS ▞▚"
+        format!("▚▞ {} ▞▚", opts.theme.title())
     } else {
-        "==[ CYBER CHESS ]=="
+        format!("==[ {} ]==", opts.theme.title())
     };
     let rule_ch = if opts.unicode { '═' } else { '=' };
     let mut rule = String::from("  ");
-    rule.push_str(title);
+    rule.push_str(&title);
     rule.push_str(
         &rule_ch
             .to_string()
             .repeat(width.saturating_sub(2 + title.chars().count())),
     );
-    if opts.color {
-        neon_line(&rule)
-    } else {
-        rule
-    }
+    neon_line(&rule, opts)
 }
 
 /// Строки доски без заголовка: подписи файлов сверху/снизу и строки клеток.
-/// Ровно [`BOARD_H`] строк — удобно ставить рядом с HUD-панелью.
+/// Ровно `opts.size.board_h()` строк — удобно ставить рядом с HUD-панелью.
 pub fn board_lines(
     pos: &Position,
     opts: &RenderOptions,
@@ -152,6 +179,9 @@ pub fn board_lines(
     selected: Option<Sq>,
     targets: &[Sq],
 ) -> Vec<String> {
+    let p = &opts.palette;
+    let cell_w = opts.size.cell_w();
+    let cell_h = opts.size.cell_h();
     let ranks: Vec<usize> = if opts.flip {
         (0..8).collect()
     } else {
@@ -164,21 +194,21 @@ pub fn board_lines(
     };
 
     let check_sq = checked_square(pos);
-
     let bar = if opts.unicode { '│' } else { '|' };
     let dot = if opts.unicode { DOT } else { '*' };
 
-    let mut lines = Vec::with_capacity(BOARD_H);
+    let mut lines = Vec::with_capacity(opts.size.board_h());
     lines.push(file_labels(&files, opts));
 
     for r in &ranks {
-        for row in 0..CELL_H {
-            let piece_row = row == CELL_H - 1;
+        for row in 0..cell_h {
+            // Для 2 строк фигура в нижней, для 3 — в центральной.
+            let piece_row = row == cell_h / 2;
             let mut line = String::new();
 
             if piece_row {
                 if opts.color {
-                    line.push_str(&fg_code(LABEL_FG));
+                    line.push_str(&fg_code(p.label_fg));
                     line.push_str("\x1b[1m");
                 }
                 line.push_str(&format!(" {} ", r + 1));
@@ -189,7 +219,7 @@ pub fn board_lines(
                 line.push_str("   ");
             }
             if opts.color {
-                line.push_str(&fg_code(LABEL_FG));
+                line.push_str(&fg_code(p.label_fg));
             }
             line.push(bar);
             if opts.color {
@@ -199,63 +229,68 @@ pub fn board_lines(
             for f in &files {
                 let sq = make_sq(*f, *r);
                 let is_light = (f + r) % 2 == 1;
-                let mut background = if is_light { LIGHT_BG } else { DARK_BG };
+                let mut background = if is_light { p.light_bg } else { p.dark_bg };
+                // Трёхстрочные клетки получают лёгкий объём: верх светлее,
+                // низ темнее. Двухстрочные остаются плоскими, без полос.
+                if cell_h > 2 {
+                    background = match row {
+                        0 => shade(background, 112),
+                        row if row == cell_h - 1 => shade(background, 86),
+                        _ => background,
+                    };
+                }
 
                 if let Some(mv) = last_move {
                     if mv.from == sq || mv.to == sq {
-                        background = LAST_BG;
+                        background = p.last_bg;
                     }
                 }
 
                 let piece = pos.squares[sq as usize];
                 let is_target = targets.contains(&sq);
 
-                // Тёмная неоновая подложка под фигурой.
-                if let Some(p) = piece {
-                    let glow = if p.color == Color::White {
-                        WHITE_GLOW
+                // Цветная подложка под фигурой: светлый глиф на тёмном,
+                // тёмный — на светлом (актуально для classic).
+                if let Some(piece) = piece {
+                    let glow = if piece.color == Color::White {
+                        p.white_glow
                     } else {
-                        BLACK_GLOW
+                        p.black_glow
                     };
-                    background = blend(background, glow, 32);
+                    background = blend(background, glow, p.glow);
                 }
 
                 if is_target {
                     background = if piece.is_some() {
-                        CAPTURE_BG
+                        p.capture_bg
                     } else {
-                        TARGET_BG
+                        p.target_bg
                     };
                 }
                 if selected == Some(sq) {
-                    background = SEL_BG;
+                    background = p.sel_bg;
                 }
                 if check_sq == Some(sq) {
-                    background = CHECK_BG;
+                    background = p.check_bg;
                 }
 
-                // Обе строки клетки одной яркости: иначе доска читается
-                // как горизонтальные полосы, а не как клетки.
-
                 let foreground = match piece {
-                    Some(_) if is_target => CAPTURE_FG,
-                    Some(_) if check_sq == Some(sq) => (255, 255, 255),
-                    Some(p) if p.color == Color::White => WHITE_FG,
-                    Some(_) => BLACK_FG,
-                    None => DOT_FG,
+                    Some(_) if is_target => p.capture_fg,
+                    Some(_) if check_sq == Some(sq) => p.check_fg,
+                    Some(piece) if piece.color == Color::White => p.white_fg,
+                    Some(_) => p.black_fg,
+                    None => p.dot_fg,
                 };
 
-                // В верхней строке клетки — фигура. В цветном режиме обе
-                // стороны используют залитые глифы: сторону различает цвет.
                 let (content, foreground) = if piece_row {
                     let ch = match piece {
-                        Some(p) => glyph(p, opts.unicode, opts.color),
+                        Some(piece) => glyph(piece, opts),
                         None if is_target => dot,
                         None => ' ',
                     };
-                    (format!("{:^width$}", ch, width = CELL_W), foreground)
+                    (format!("{:^width$}", ch, width = cell_w), foreground)
                 } else {
-                    (" ".repeat(CELL_W), foreground)
+                    (" ".repeat(cell_w), foreground)
                 };
 
                 if opts.color {
@@ -272,7 +307,7 @@ pub fn board_lines(
             }
 
             if opts.color {
-                line.push_str(&fg_code(LABEL_RIGHT_FG));
+                line.push_str(&fg_code(p.label_right_fg));
                 line.push_str("\x1b[1m");
             }
             line.push(bar);
@@ -316,13 +351,13 @@ fn file_labels(files: &[usize], opts: &RenderOptions) -> String {
     let mut out = String::from("    ");
     for f in files {
         if opts.color {
-            out.push_str(&fg_code(LABEL_FG));
+            out.push_str(&fg_code(opts.palette.label_fg));
             out.push_str("\x1b[1m");
         }
         out.push_str(&format!(
             "{:^width$}",
             (b'a' + *f as u8) as char,
-            width = CELL_W
+            width = opts.size.cell_w()
         ));
         if opts.color {
             out.push_str("\x1b[0m");
