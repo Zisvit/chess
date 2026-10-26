@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="2960" font-family="monospace">
+<rect width="100%" height="100%" fill="#0f172a"/>
+<style>.t{fill:#e2e8f0;font-size:15px}.s{fill:#94a3b8;font-size:13px}.rt{fill:#e2e8f0;font-size:14px;font-weight:bold}.yes{fill:#22c55e;font-size:13px;font-weight:bold}.no{fill:#f97316;font-size:13px;font-weight:bold}</style>
+<rect x="320" y="20" width="360" height="60" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+<text x="500" y="46" text-anchor="middle" class="rt">START: мы чёрные</text>
+<text x="500" y="66" text-anchor="middle" class="s">ход белых = X, ищем наш ответ</text>
+<polygon points="300,142 470,180 300,218 130,180" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="178" text-anchor="middle" class="t">IF X == e4?</text>
+<line x1="470" y1="180" x2="500" y2="180" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="174" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="148" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="172" text-anchor="middle" class="rt">НАШ: e5</text>
+<text x="690" y="194" text-anchor="middle" class="s">классика, борьба за центр -&gt; END</text>
+<line x1="300" y1="218" x2="300" y2="253" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="242" class="no">ELSE (NO)</text>
+<polygon points="300,277 470,315 300,353 130,315" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="313" text-anchor="middle" class="t">IF X == d4?</text>
+<line x1="470" y1="315" x2="500" y2="315" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="309" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="283" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="307" text-anchor="middle" class="rt">НАШ: Nf6</text>
+<text x="690" y="329" text-anchor="middle" class="s">индийская защита -&gt; END</text>
+<line x1="300" y1="353" x2="300" y2="388" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="377" class="no">ELSE (NO)</text>
+<polygon points="300,412 470,450 300,488 130,450" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="448" text-anchor="middle" class="t">IF X == c4?</text>
+<line x1="470" y1="450" x2="500" y2="450" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="444" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="418" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="442" text-anchor="middle" class="rt">НАШ: Nf6</text>
+<text x="690" y="464" text-anchor="middle" class="s">английское начало -&gt; END</text>
+<line x1="300" y1="488" x2="300" y2="523" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="512" class="no">ELSE (NO)</text>
+<polygon points="300,547 470,585 300,623 130,585" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="583" text-anchor="middle" class="t">IF X == Nf3?</text>
+<line x1="470" y1="585" x2="500" y2="585" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="579" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="553" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="577" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="599" text-anchor="middle" class="s">не даем e4 даром -&gt; END</text>
+<line x1="300" y1="623" x2="300" y2="658" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="647" class="no">ELSE (NO)</text>
+<polygon points="300,682 470,720 300,758 130,720" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="718" text-anchor="middle" class="t">IF X == Nc3?</text>
+<line x1="470" y1="720" x2="500" y2="720" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="714" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="688" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="712" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="734" text-anchor="middle" class="s">не даем d4 даром -&gt; END</text>
+<line x1="300" y1="758" x2="300" y2="793" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="782" class="no">ELSE (NO)</text>
+<polygon points="300,817 470,855 300,893 130,855" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="853" text-anchor="middle" class="t">IF X == e3?</text>
+<line x1="470" y1="855" x2="500" y2="855" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="849" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="823" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="847" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="869" text-anchor="middle" class="s">занимаем центр -&gt; END</text>
+<line x1="300" y1="893" x2="300" y2="928" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="917" class="no">ELSE (NO)</text>
+<polygon points="300,952 470,990 300,1028 130,990" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="988" text-anchor="middle" class="t">IF X == d3?</text>
+<line x1="470" y1="990" x2="500" y2="990" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="984" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="958" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="982" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="1004" text-anchor="middle" class="s">занимаем центр -&gt; END</text>
+<line x1="300" y1="1028" x2="300" y2="1063" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1052" class="no">ELSE (NO)</text>
+<polygon points="300,1087 470,1125 300,1163 130,1125" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1123" text-anchor="middle" class="t">IF X == c3?</text>
+<line x1="470" y1="1125" x2="500" y2="1125" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1119" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1093" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1117" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="1139" text-anchor="middle" class="s">занимаем центр -&gt; END</text>
+<line x1="300" y1="1163" x2="300" y2="1198" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1187" class="no">ELSE (NO)</text>
+<polygon points="300,1222 470,1260 300,1298 130,1260" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1258" text-anchor="middle" class="t">IF X == g3?</text>
+<line x1="470" y1="1260" x2="500" y2="1260" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1254" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1228" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1252" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="1274" text-anchor="middle" class="s">бьем в центр -&gt; END</text>
+<line x1="300" y1="1298" x2="300" y2="1333" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1322" class="no">ELSE (NO)</text>
+<polygon points="300,1357 470,1395 300,1433 130,1395" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1393" text-anchor="middle" class="t">IF X == b3?</text>
+<line x1="470" y1="1395" x2="500" y2="1395" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1389" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1363" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1387" text-anchor="middle" class="rt">НАШ: e5</text>
+<text x="690" y="1409" text-anchor="middle" class="s">фланг -> центр -&gt; END</text>
+<line x1="300" y1="1433" x2="300" y2="1468" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1457" class="no">ELSE (NO)</text>
+<polygon points="300,1492 470,1530 300,1568 130,1530" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1528" text-anchor="middle" class="t">IF X == f3?</text>
+<line x1="470" y1="1530" x2="500" y2="1530" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1524" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1498" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1522" text-anchor="middle" class="rt">НАШ: d5</text>
+<text x="690" y="1544" text-anchor="middle" class="s">наказываем за f3 -&gt; END</text>
+<line x1="300" y1="1568" x2="300" y2="1603" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1592" class="no">ELSE (NO)</text>
+<polygon points="300,1627 470,1665 300,1703 130,1665" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1663" text-anchor="middle" class="t">IF X == a3?</text>
+<line x1="470" y1="1665" x2="500" y2="1665" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1659" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1633" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1657" text-anchor="middle" class="rt">НАШ: e5</text>
+<text x="690" y="1679" text-anchor="middle" class="s">фланг -> центр -&gt; END</text>
+<line x1="300" y1="1703" x2="300" y2="1738" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1727" class="no">ELSE (NO)</text>
+<polygon points="300,1762 470,1800 300,1838 130,1800" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1798" text-anchor="middle" class="t">IF X == a4?</text>
+<line x1="470" y1="1800" x2="500" y2="1800" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1794" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1768" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1792" text-anchor="middle" class="rt">НАШ: e5</text>
+<text x="690" y="1814" text-anchor="middle" class="s">фланг -> центр -&gt; END</text>
+<line x1="300" y1="1838" x2="300" y2="1873" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1862" class="no">ELSE (NO)</text>
+<polygon points="300,1897 470,1935 300,1973 130,1935" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="1933" text-anchor="middle" class="t">IF X == h3?</text>
+<line x1="470" y1="1935" x2="500" y2="1935" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="1929" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="1903" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="1927" text-anchor="middle" class="rt">НАШ: e5</text>
+<text x="690" y="1949" text-anchor="middle" class="s">фланг -> центр -&gt; END</text>
+<line x1="300" y1="1973" x2="300" y2="2008" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="1997" class="no">ELSE (NO)</text>
+<polygon points="300,2032 470,2070 300,2108 130,2070" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="2068" text-anchor="middle" class="t">IF X == h4?</text>
+<line x1="470" y1="2070" x2="500" y2="2070" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="2064" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="2038" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="2062" text-anchor="middle" class="rt">НАШ: e5</text>
+<text x="690" y="2084" text-anchor="middle" class="s">фланг -> центр -&gt; END</text>
+<line x1="300" y1="2108" x2="300" y2="2143" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="2132" class="no">ELSE (NO)</text>
+<polygon points="300,2167 470,2205 300,2243 130,2205" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="2203" text-anchor="middle" class="t">IF X == Na3?</text>
+<line x1="470" y1="2205" x2="500" y2="2205" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="2199" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="2173" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="2197" text-anchor="middle" class="rt">НАШ: d5!</text>
+<text x="690" y="2219" text-anchor="middle" class="s">крайний конь плох -&gt; END</text>
+<line x1="300" y1="2243" x2="300" y2="2278" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="2267" class="no">ELSE (NO)</text>
+<polygon points="300,2302 470,2340 300,2378 130,2340" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="2338" text-anchor="middle" class="t">IF X == Nh3?</text>
+<line x1="470" y1="2340" x2="500" y2="2340" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="2334" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="2308" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="2332" text-anchor="middle" class="rt">НАШ: d5!</text>
+<text x="690" y="2354" text-anchor="middle" class="s">крайний конь плох -&gt; END</text>
+<line x1="300" y1="2378" x2="300" y2="2413" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="2402" class="no">ELSE (NO)</text>
+<polygon points="300,2437 470,2475 300,2513 130,2475" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="2473" text-anchor="middle" class="t">IF X == b4?</text>
+<line x1="470" y1="2475" x2="500" y2="2475" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="2469" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="2443" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="2467" text-anchor="middle" class="rt">НАШ: d5!</text>
+<text x="690" y="2489" text-anchor="middle" class="s">гамбит края -&gt; END</text>
+<line x1="300" y1="2513" x2="300" y2="2548" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="2537" class="no">ELSE (NO)</text>
+<polygon points="300,2572 470,2610 300,2648 130,2610" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="2608" text-anchor="middle" class="t">IF X == g4?</text>
+<line x1="470" y1="2610" x2="500" y2="2610" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="2604" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="2578" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="2602" text-anchor="middle" class="rt">НАШ: d5!</text>
+<text x="690" y="2624" text-anchor="middle" class="s">гамбит края -&gt; END</text>
+<line x1="300" y1="2648" x2="300" y2="2683" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="2672" class="no">ELSE (NO)</text>
+<polygon points="300,2707 470,2745 300,2783 130,2745" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+<text x="300" y="2743" text-anchor="middle" class="t">IF X == f4?</text>
+<line x1="470" y1="2745" x2="500" y2="2745" stroke="#22c55e" stroke-width="2"/>
+<text x="490" y="2739" text-anchor="end" class="yes">YES</text>
+<rect x="500" y="2713" width="380" height="64" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+<text x="690" y="2737" text-anchor="middle" class="rt">НАШ: d5!</text>
+<text x="690" y="2759" text-anchor="middle" class="s">берд = наказание -&gt; END</text>
+<line x1="300" y1="2783" x2="300" y2="2830" stroke="#f97316" stroke-width="2"/>
+<text x="310" y="2845" class="no">ELSE</text>
+<rect x="130" y="2830" width="340" height="60" rx="8" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+<text x="300" y="2856" text-anchor="middle" class="rt">ELSE: невозможный ход</text>
+<text x="300" y="2878" text-anchor="middle" class="s">ERROR / пат - страховка</text>
+<text x="500" y="2916" text-anchor="middle" class="s">Часть B: мы чёрные | 20 IF-ромбов + 20 THEN + 1 ELSE = все ходы белых</text>
+</svg>
