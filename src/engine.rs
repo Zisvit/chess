@@ -150,7 +150,7 @@ impl Searcher {
     }
 
     fn check_time(&mut self) {
-        if self.nodes.is_multiple_of(1024) && self.out_of_time() {
+        if self.nodes % 1024 == 0 && self.out_of_time() {
             self.aborted = true;
         }
     }

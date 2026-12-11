@@ -139,7 +139,7 @@ pub fn insufficient_material(pos: &Position) -> bool {
         let mut dark = 0usize;
         for (sq, p) in pos.pieces() {
             if p.kind == PieceKind::Bishop {
-                if (file_of(sq) + rank_of(sq)).is_multiple_of(2) {
+                if (file_of(sq) + rank_of(sq)) % 2 == 0 {
                     dark += 1;
                 } else {
                     light += 1;
