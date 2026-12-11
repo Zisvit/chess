@@ -1,130 +1,111 @@
 # chess
 
-Терминальные шахматы на чистом Rust — **без внешних зависимостей** (только `std`).
+Терминальные шахматы на чистом Rust — без внешних зависимостей, только `std` и ANSI. Быстрый локальный движок, несколько режимов игры и настраиваемый TUI прямо в терминале.
 
-Свой движок (0x88, легальные ходы, оценка, minimax + alpha-beta + quiescence + TT), книжка дебютов по схеме и ANSI-интерфейс с темами, размерами поля и HUD.
+<p align="center">
+  <img src="docs/board.png" alt="chess board" width="900">
+</p>
 
-![Доска и HUD](docs/board.png)
+## Что внутри
 
-## Почему это удобно
-
-- **Zero deps:** сборка без crates.io-зависимостей.
-- **Играешь как хочешь:** человек vs ИИ, ИИ vs ИИ, два игрока.
-- **Красиво в терминале:** 6 тем, 3 размера доски, 3 стиля фигур, 3 раскладки HUD.
-- **Настраивается:** конфиг `~/.config/chess/config`, CLI-флаги, команды внутри игры.
-- **Приоритет настроек:** `CLI > конфиг > дефолты темы`.
+- **Режимы:** человек vs ИИ, ИИ vs ИИ, два игрока за одной доской.
+- **Движок:** представление доски 0x88, minimax + alpha-beta, quiescence search, transposition table, дебютная книга.
+- **Интерфейс:** Unicode/ASCII фигуры, темы, размеры доски, позиция HUD, flip доски.
+- **Инструменты:** загрузка FEN, вывод легальных ходов (UCI), perft, конфиг по умолчанию.
+- **Без зависимостей:** сборка обычным `cargo build`.
 
 ## Быстрый старт
 
 ```bash
-make install
-chess            # интерактивное меню
-chess --mode ai  # сразу против ИИ
+# запустить игру
+cargo run
+
+# сразу против ИИ (белыми), уровень 2
+cargo run -- --mode ai --color white --level 2
+
+# ИИ против ИИ
+cargo run -- --mode ai-ai
+
+# два игрока
+cargo run -- --mode two
 ```
 
-Для разработки:
+## CLI
 
 ```bash
-make play
-make ai
-make demo
-make test
-make check
+chess                 # игра; режим выбирается в интерфейсе
+chess --mode ai       # человек против ИИ (--color white|black)
+chess --mode ai-ai    # ИИ против ИИ
+chess --mode two      # двое за одной доской
+chess --level 3       # сложность ИИ: 1..3
+chess --fen <FEN>     # начать с позиции
+chess --legal-moves   # вывести легальные ходы позиции (UCI) и выйти
+chess --perft <N>     # число узлов перебора на глубине N
+chess --no-color      # без ANSI-цветов
+chess --ascii         # ASCII-фигуры
+chess --flip          # доска от чёрных
 ```
 
-Без установки:
+### Внешний вид
 
 ```bash
-cargo run --release
-# аргументы после --
-cargo run --release -- --theme nord --hud below
+chess --theme cyber|classic|nord|matrix|amber|mono
+chess --size compact|normal|grand
+chess --pieces auto|solid|classic|outline
+chess --hud right|below|none
+chess --config <файл>   # по умолчанию ~/.config/chess/config
 ```
 
-## Режимы
+Примеры:
 
-| Ключ | Что делает |
+```bash
+chess --mode ai --color black --level 2
+chess --theme classic --size grand
+chess --hud below --theme nord
+chess --fen "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1" --legal-moves
+```
+
+## Управление в игре
+
+| Клавиша | Действие |
 |---|---|
-| `--mode ai` | человек против ИИ (`--color white|black`) |
-| `--mode ai-ai` | ИИ против ИИ (демо) |
-| `--mode two` | два игрока за одной доской |
-| без ключей | меню выбора режима |
+| `↑/↓` или `j/k` | Навигация |
+| `Enter` | Выбор / подтверждение |
+| `Esc` | Назад / выход |
+| `t` | Сменить тему |
+| `s` | Сменить размер |
+| `p` | Сменить стиль фигур |
+| `h` | Позиция HUD |
 
-Дополнительно: `--level 1|2|3`, `--fen <FEN>`, `--legal-moves`, `--perft <N>`.
+## Скриншоты
 
-## Внешний вид
-
-### Темы
-
-| Тема | Настроение | `pieces = auto` |
-|---|---|---|
-| `cyber` | неон 2077 (по умолчанию) | `solid` |
-| `classic` | дерево и крем | `classic` |
-| `nord` | северный минимализм | `solid` |
-| `matrix` | цифровой дождь | `solid` |
-| `amber` | янтарный ретро-терминал | `solid` |
-| `mono` | графит без цвета | `solid` |
-
-![Список тем](docs/themes.png)
-
-Переключение: `--theme classic` или команда `theme classic` в игре. Русские алиасы: `кибер`, `классика`, `норд`, `матрица`, `янтарь`, `моно`.
-
-### Размер поля
-
-| Размер | Клетка | Ширина | Высота |
-|---|---:|---:|---:|
-| `compact` | 3×2 | 32 | 18 |
-| `normal` | 4×2 | 40 | 18 |
-| `grand` | 5×3 | 48 | 26 |
-
-### Фигуры / HUD
-
-- Фигуры: `auto`, `solid`, `classic`, `outline` (`--no-color` принудительно делает `classic`).
-- HUD: `right`, `below`, `none`.
-
-## Галерея
-
-`classic`, поле `normal`, HUD справа:
-
-![Тема classic](docs/classic.png)
-
-`nord`, HUD снизу:
-
-![Тема nord, HUD снизу](docs/below.png)
-
-`matrix`, поле `grand`:
-
-![Тема matrix, поле grand](docs/grand.png)
-
-## Настройки
-
-| Флаг | Значение |
+| | |
 |---|---|
-| `--theme <имя>` | `cyber`, `classic`, `nord`, `matrix`, `amber`, `mono` |
-| `--size <имя>` | `compact`, `normal`, `grand` |
-| `--pieces <стиль>` | `auto`, `solid`, `classic`, `outline` |
-| `--hud <раскладка>` | `right`, `below`, `none` |
-| `--config <файл>` | путь к конфигу |
-| `--no-color` | без ANSI-цветов |
+| ![menu](docs/menu.png) | ![themes](docs/themes.png) |
+| ![classic](docs/classic.png) | ![grand](docs/grand.png) |
+| ![below](docs/below.png) | |
 
 ## Архитектура
 
 ```text
 src/
-  board.rs   # представление доски (0x88)
-  moves.rs   # генерация ходов
-  rules.rs   # правила/легальность
-  engine.rs  # поиск (minimax/alpha-beta/quiescence/TT)
-  eval.rs    # оценка позиции
-  book.rs    # дебютная схема
-  render.rs  # отрисовка доски/фигур
-  ui.rs      # интерфейс/команды
-  config.rs  # конфиг/настройки
   main.rs    # CLI и запуск
+  ui.rs      # TUI/интерфейс
+  render.rs  # отрисовка доски/темы
+  engine.rs  # поиск хода (minimax/alpha-beta/quiescence/TT)
+  eval.rs    # оценка позиции
+  book.rs    # дебютная книга
+  moves.rs   # генерация ходов
+  rules.rs   # правила шахмат
+  board.rs   # состояние доски (0x88)
+  san.rs     # нотация
+  pgn.rs     # PGN
+  config.rs  # конфиг/параметры
 ```
 
 ## Проверка
 
 ```bash
 cargo test
-cargo build --release
+cargo run -- --perft 3
 ```
